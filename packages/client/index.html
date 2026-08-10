@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>Iso Adventure</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 2 15 8 8 14 1 8Z' fill='%2375a743'/></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <div id="ui">
+      <div id="log" class="panel log"></div>
+
+      <div id="vitals" class="panel vitals">
+        <div class="clock"><span id="clock-phase">—</span> <span id="clock-day"></span></div>
+        <label>Food<span class="bar"><i id="bar-hunger"></i></span></label>
+        <label>Water<span class="bar"><i id="bar-thirst"></i></span></label>
+        <label>Health<span class="bar"><i id="bar-health"></i></span></label>
+      </div>
+
+      <div id="hotbar" class="panel hotbar"></div>
+
+      <div id="inventory" class="panel sheet hidden">
+        <header>
+          <h2>Pack</h2>
+          <span class="worth" id="inventory-worth"></span>
+          <button class="close" data-close="inventory">×</button>
+        </header>
+        <div class="grid" id="inventory-grid"></div>
+      </div>
+
+      <div id="crafting" class="panel sheet right hidden">
+        <header>
+          <h2>Workbench</h2>
+          <button class="close" data-close="crafting">×</button>
+        </header>
+        <div class="verbs" id="craft-verbs"></div>
+        <div class="slots" id="craft-slots"></div>
+        <p class="hint" id="craft-hint">Pick two or three things from your pack.</p>
+        <button id="craft-go" class="primary" disabled>Make something</button>
+        <div class="result hidden" id="craft-result"></div>
+      </div>
+
+      <div id="tooltip" class="tooltip hidden"></div>
+
+      <div id="help" class="panel help">
+        <b>WASD</b> move · <b>click</b> use · <b>shift-click</b> place ·
+        <b>I</b> pack · <b>C</b> workbench · <b>E</b> eat selected
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

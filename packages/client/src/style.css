@@ -1,0 +1,262 @@
+/* Palette tokens are the same Apollo ramp the art uses, so the UI sits in the
+   same world as the game rather than floating above it. */
+:root {
+  --ink: #10141f;
+  --ink-2: #151d28;
+  --panel: rgba(21, 29, 40, 0.92);
+  --edge: #394a50;
+  --edge-lit: #577277;
+  --text: #c7cfcc;
+  --text-dim: #819796;
+  --gold: #de9e41;
+  --gold-lit: #e8c170;
+  --green: #75a743;
+  --blue: #4f8fba;
+  --red: #cf573c;
+  --violet: #a23e8c;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--text);
+  font: 13px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage canvas { display: block; image-rendering: pixelated; }
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#ui > * { pointer-events: auto; }
+/* Needs the #ui prefix to outrank the rule above, or the tooltip swallows
+   clicks on whatever the cursor is hovering — including the slot it describes. */
+#ui > .tooltip { pointer-events: none; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  backdrop-filter: blur(3px);
+}
+
+.hidden { display: none !important; }
+
+/* ── Event log ───────────────────────────────────────────────────────────── */
+.log {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 320px;
+  max-height: 148px;
+  overflow: hidden;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.log:empty { display: none; }
+.log p { margin: 0; color: var(--text-dim); }
+.log p.good { color: var(--green); }
+.log p.bad { color: var(--red); }
+.log p.fade { opacity: 0.45; }
+
+/* ── Vitals ──────────────────────────────────────────────────────────────── */
+.vitals {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 8px 10px;
+  width: 190px;
+}
+.vitals .clock {
+  color: var(--gold-lit);
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+.vitals .clock span:last-child { color: var(--text-dim); }
+.vitals label {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dim);
+  margin-bottom: 3px;
+}
+.bar {
+  height: 7px;
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  display: block;
+}
+.bar i { display: block; height: 100%; transition: width 0.25s linear; }
+#bar-hunger { background: var(--gold); }
+#bar-thirst { background: var(--blue); }
+#bar-health { background: var(--green); }
+
+/* ── Hotbar ──────────────────────────────────────────────────────────────── */
+.hotbar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+}
+
+/* ── Slots ───────────────────────────────────────────────────────────────── */
+.slot {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.slot:hover { border-color: var(--edge-lit); }
+.slot.selected { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.slot.empty { cursor: default; opacity: 0.5; }
+.slot img {
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+.slot .count {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 10px;
+  color: var(--text);
+  text-shadow: 1px 1px 0 var(--ink);
+}
+.slot .fresh {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  background: var(--violet);
+  border-radius: 50%;
+}
+
+/* ── Sheets (pack, workbench) ────────────────────────────────────────────── */
+.sheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 424px;
+  padding: 12px;
+}
+.sheet.right { left: auto; right: 12px; transform: translateY(-50%); width: 300px; }
+.sheet header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-lit);
+  flex: 1;
+}
+.sheet .worth { color: var(--text-dim); }
+.close {
+  background: none;
+  border: 0;
+  color: var(--text-dim);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.close:hover { color: var(--text); }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+/* ── Crafting ────────────────────────────────────────────────────────────── */
+.verbs { display: flex; gap: 4px; margin-bottom: 10px; }
+.verbs button {
+  flex: 1;
+  padding: 5px 0;
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.verbs button.on { border-color: var(--gold); color: var(--gold-lit); }
+.slots { display: flex; gap: 4px; justify-content: center; margin-bottom: 8px; }
+.hint { color: var(--text-dim); margin: 0 0 10px; min-height: 2.9em; }
+.primary {
+  width: 100%;
+  padding: 8px;
+  background: var(--gold);
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary:disabled { background: var(--edge); color: var(--text-dim); cursor: not-allowed; }
+.primary.busy { background: var(--edge-lit); color: var(--text); }
+.result {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--edge);
+  display: flex;
+  gap: 10px;
+}
+.result img { width: 48px; height: 48px; image-rendering: pixelated; }
+.result h3 { margin: 0 0 2px; font-size: 13px; color: var(--gold-lit); }
+.result p { margin: 0; color: var(--text-dim); }
+.result .cached { color: var(--blue); font-size: 11px; }
+
+/* ── Tooltip ─────────────────────────────────────────────────────────────── */
+.tooltip {
+  position: fixed;
+  z-index: 20;
+  max-width: 260px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--edge-lit);
+  border-radius: 3px;
+  pointer-events: none;
+}
+.tooltip h3 { margin: 0; font-size: 13px; color: var(--gold-lit); }
+.tooltip .rarity { color: var(--violet); font-size: 11px; }
+.tooltip p { margin: 4px 0 0; color: var(--text-dim); }
+.tooltip ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.tooltip li { color: var(--text); font-size: 11px; }
+.tooltip li b { color: var(--blue); font-weight: 500; }
+.tooltip .origin { margin-top: 6px; color: var(--violet); font-size: 11px; }
+
+/* ── Help ────────────────────────────────────────────────────────────────── */
+/* Top right, so it never fights the centred hotbar on narrow windows. */
+.help {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  padding: 6px 10px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.help b { color: var(--text); font-weight: 600; }
