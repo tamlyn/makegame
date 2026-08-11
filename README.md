@@ -106,6 +106,24 @@ items and LLM-crafted items use the same generator, so a crafted item has an
 icon the instant it exists, with no round trip. They are honest placeholders —
 M3 replaces them with generated pixel art.
 
+Towards M3 there is a training set: `assets/items/` holds 1244 unindexed 16x16
+item sprites, and `assets/item_captions.json` says what each one is. The
+captions are written in the same register the crafting model already emits in
+its `sprite_prompt` field, because at generation time the prompt *is* a
+`sprite_prompt`. `npm run assets:lora` pairs each sprite with its caption,
+upscaled for a trainer that will not bucket a 16x16 image.
+
+The player is an eight-direction sprite copied whole from its sheet and sliced
+by `client/src/render/character.ts`. Its columns are *screen* directions and so
+are the movement keys, which is why facing is a lookup rather than an angle —
+the squashed 2:1 diamond never enters into it.
+
+### Credits
+
+- Isometric tileset and critters — see the licence files in each zip.
+- **[Small 8-Direction Characters](https://axulart.itch.io/small-8-direction-characters)**
+  by **AxulArt**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Deliberate deviations from the plan
 
 - **Tiles are 32×16 diamonds, not 64×32.** That is what the source art is; the
@@ -114,7 +132,6 @@ M3 replaces them with generated pixel art.
 - **SQLite, not Postgres.** Single-node dev service. The cache interface is
   narrow enough that swapping it is contained, but M4's shared recipe journal
   would want the real thing.
-- **The player is an abstract marker.** There is no humanoid in the source art.
 - **Four components were added to the vocabulary**: `Terrain` (walkability and
   open water), `Harvestable.requires_tool`, and `Soil.tilled_into`. Each exists
   so a rule stayed data-driven instead of being hardcoded — without

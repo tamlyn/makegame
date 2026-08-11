@@ -12,6 +12,7 @@
     "dev:client": "npm run dev -w @iso/client",
     "dev:server": "npm run dev -w @iso/server",
     "assets": "node tools/build_assets.mjs",
+    "assets:lora": "node tools/build_lora_dataset.mjs",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },

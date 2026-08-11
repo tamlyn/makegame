@@ -5,11 +5,20 @@
  * falloff per LightSource, which is enough to make carrying a torch matter.
  */
 
-import type { World } from '../ecs/world.js';
+import type { Entity, World } from '../ecs/world.js';
 import { hexToInt } from '@iso/shared';
 
 /** A day is this many seconds of play. Short, because waiting for dusk is not a game. */
 export const DAY_LENGTH_S = 240;
+
+/** Ambient colour at midnight. Deliberately blue rather than black so art stays readable. */
+const NIGHT = 0x3a4a72;
+
+/** What a LightSource throws, once its declared fields have been read. */
+export interface LightSpec {
+  radius: number;
+  colour: number;
+}
 
 export class LightField {
   readonly level: Float32Array;
@@ -48,19 +57,45 @@ export function daylight(elapsed: number): number {
   return 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
 }
 
+/** The light an entity's definition declares, if it declares one. */
+export function lightOf(world: World, entity: Entity): LightSpec | undefined {
+  const light = world.def(entity).components.LightSource;
+  if (!light) return undefined;
+  return {
+    radius: light.radius_tiles as number,
+    colour: hexToInt(String(light.color ?? '#e8c170')),
+  };
+}
+
+/**
+ * The brightest light in a holder's inventory. A carried light has no position
+ * of its own, so this is how the holder's stands in for it.
+ */
+export function carriedLight(world: World, holder: Entity): LightSpec | undefined {
+  let best: LightSpec | undefined;
+  for (const id of holder.state.contents ?? []) {
+    const item = world.get(id);
+    if (!item || item.dead) continue;
+    const light = lightOf(world, item);
+    if (light && (!best || light.radius > best.radius)) best = light;
+  }
+  return best;
+}
+
 export function runLighting(world: World, field: LightField): void {
   field.clear();
 
   const sources: { x: number; y: number; radius: number; colour: number }[] = [];
   for (const entity of world.query('LightSource')) {
     if (!entity.pos) continue;
-    const light = world.def(entity).components.LightSource!;
-    sources.push({
-      x: entity.pos.x,
-      y: entity.pos.y,
-      radius: light.radius_tiles as number,
-      colour: hexToInt(String(light.color ?? '#e8c170')),
-    });
+    sources.push({ x: entity.pos.x, y: entity.pos.y, ...lightOf(world, entity)! });
+  }
+  // Carrying a lit thing is the whole point of having one, so anything holding
+  // a light lights its own surroundings as it walks.
+  for (const holder of world.query('Container')) {
+    if (!holder.pos) continue;
+    const carried = carriedLight(world, holder);
+    if (carried) sources.push({ x: holder.pos.x, y: holder.pos.y, ...carried });
   }
   // Anything on fire lights its surroundings, whether or not it declared a LightSource.
   for (const entity of world.query('Flammable')) {
@@ -83,6 +118,19 @@ export function runLighting(world: World, field: LightField): void {
       }
     }
   }
+}
+
+/** The colour everything is tinted by before any light source is applied. */
+export function ambientColour(elapsed: number): number {
+  return mixColour(NIGHT, 0xffffff, 0.3 + 0.7 * daylight(elapsed));
+}
+
+/** The tint for a sprite standing in a cell: ambient, warmed by whatever lights it. */
+export function litTint(field: LightField, ambient: number, x: number, y: number): number {
+  const level = field.at(x, y);
+  if (level <= 0) return ambient;
+  const lit = field.tintAt(x, y);
+  return mixColour(ambient, lit === -1 ? 0xffffff : mixColour(lit, 0xffffff, 0.4), Math.min(1, level * 1.4));
 }
 
 /** Mixes two packed RGB colours. `t` of 0 returns `a`. */

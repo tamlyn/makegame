@@ -14,6 +14,7 @@ import { generateWorld } from './game/worldgen.js';
 import { Player, type MoveKey } from './game/player.js';
 import { Scene } from './render/scene.js';
 import { loadSprites } from './render/sprites.js';
+import { loadCharacter } from './render/character.js';
 import { Simulation } from './systems/index.js';
 import { DAY_LENGTH_S } from './systems/lighting.js';
 import { consume, dropAt, give, pickUp, useOn } from './systems/actions.js';
@@ -53,7 +54,7 @@ async function main(): Promise<void> {
   });
   document.getElementById('stage')!.append(app.canvas);
 
-  await loadSprites();
+  await Promise.all([loadSprites(), loadCharacter()]);
 
   const { world, spawn } = generateWorld();
   // Start mid-morning. Opening on a black screen is a poor first impression,
@@ -63,6 +64,7 @@ async function main(): Promise<void> {
   const sim = new Simulation(world);
   const scene = new Scene(world);
   scene.sync();
+  scene.addOverlay(player.glow.sprite);
   scene.addOverlay(player.sprite);
   app.stage.addChild(scene.root);
 
@@ -181,7 +183,7 @@ async function main(): Promise<void> {
     const dt = Math.min(ticker.deltaMS / 1000, 0.1);
 
     player.move(held, dt);
-    player.updateSprite();
+    player.updateSprite(dt);
     sim.update(dt);
 
     scene.centreOn(player.pos, app.renderer.width, app.renderer.height);
@@ -193,6 +195,7 @@ async function main(): Promise<void> {
       scene.sync();
       scene.refreshPositions();
       scene.applyLighting(sim.light, world.elapsed);
+      player.applyLighting(sim.light, world.elapsed);
       hud.update(world, player.entity);
       inventory.render();
     }

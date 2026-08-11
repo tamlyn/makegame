@@ -84,6 +84,16 @@ const OBJECTS = {
   tall_grass: 36,
 };
 
+/**
+ * The player character sheet, copied whole rather than sliced.
+ *
+ * Unlike the tileset there is no naming judgement to record here: the sheet's
+ * own layout says what every frame is, and the client has to know that layout
+ * anyway to animate. Slicing it into 24 files would only move the same
+ * knowledge somewhere it reads worse. See render/character.ts.
+ */
+const CHARACTER_SHEET = 'Small-8-Direction-Characters_by_AxulArt';
+
 function unzipOnce(zipName, destDir) {
   const dest = join(ASSETS, destDir);
   if (existsSync(dest)) return dest;
@@ -111,8 +121,14 @@ function main() {
     }
   }
 
+  const charDir = unzipOnce(`${CHARACTER_SHEET}.zip`, '_char');
+  const sheet = join(charDir, CHARACTER_SHEET, `${CHARACTER_SHEET}.png`);
+  if (!existsSync(sheet)) throw new Error(`Expected the character sheet at ${sheet}.`);
+  mkdirSync(join(OUT, 'actors'), { recursive: true });
+  copyFileSync(sheet, join(OUT, 'actors', 'characters.png'));
+
   const available = readdirSync(isoDir).filter((f) => f.endsWith('.png')).length;
-  console.log(`Wrote ${count} sprites to ${OUT} (${Object.keys(TILES).length} tiles, ${Object.keys(OBJECTS).length} objects) from ${available} source tiles.`);
+  console.log(`Wrote ${count} sprites to ${OUT} (${Object.keys(TILES).length} tiles, ${Object.keys(OBJECTS).length} objects) from ${available} source tiles, plus the character sheet.`);
 }
 
 main();
